@@ -145,7 +145,7 @@
             <p class="form-kicker">FLOWPILOT DEMO</p>
             <h3>Let’s get to know you.</h3>
             <p class="form-intro">Share a few details to try the local prototype.</p>
-            <form id="demo-form">
+            <form id="demo-form" action="/api/demo-requests" method="post">
               <div class="form-row">
                 <div class="field">
                   <label for="first-name">First name</label>
@@ -165,7 +165,7 @@
                 <input id="company" name="company" autocomplete="organization" required>
               </div>
               <button class="button button-primary submit-button" type="submit">Request my demo <span aria-hidden="true">→</span></button>
-              <p class="form-note">Frontend-only prototype: this form does not send or save your details.</p>
+              <p class="form-note">Local prototype only. No real Marketo request or follow-up email is made.</p>
               <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
             </form>
           </div>

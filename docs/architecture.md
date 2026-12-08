@@ -6,24 +6,28 @@
 INTERNAL CAMPAIGN WORK
 Marketing team ── campaign plan and tracking ──> Workfront
 
-CUSTOMER-FACING DEMO REQUEST
-Visitor ── demo request ──> AEM campaign page
-                              ⋮
-                       Integration API ──> Marketo lead record
-                       (planned connection)
+CUSTOMER-FACING DEMO REQUEST — LOCAL POC
+Visitor ── demo request ──> Landing-page prototype ──> Integration API
+                                                        │
+                                                        └──> Local mock Marketo adapter
+                                                              (generated ID only)
+
+FUTURE, NOT CONNECTED
+AEM campaign page ──> Integration API ──> Real Marketo lead record
 
 LOCAL FOUNDATION TODAY
-Integration API ── GET /api/health ──> JSON health response
+Integration API ── GET /api/health ─────> JSON health response
+Landing page ───── POST /api/demo-requests ──> local mock response
 ```
 
-The dotted connection is a future design, not an implemented integration. Today the backend does not accept, forward, or store visitor demo requests. There is no AEM project or landing page generated in `aem-site/`.
+The local landing page and API run together. The API validates the visitor request, returns a generated mock demo lead ID, and discards the submitted fields without logging or persisting them. It does not call real Marketo. The future AEM-to-API-to-Marketo connection is not implemented. There is no AEM project generated in `aem-site/`.
 
 ## Keep the requests separate
 
 - A **campaign request** is internal work created and tracked by the marketing team in Workfront.
-- A **demo request** is submitted by a prospective customer on the campaign page and is intended to become a Marketo lead.
+- A **demo request** is submitted by a prospective customer on the landing page and is intended to become a Marketo lead. In this local POC it receives a mock response only.
 
-They have different users, purposes, and data. A future backend may support distinct endpoints and workflows for each; this foundation implements neither request workflow.
+They have different users, purposes, and data. This backend implements only the visitor demo-request endpoint. It has no Workfront campaign endpoint and a visitor request never creates Workfront campaign work.
 
 ## Security and integration boundaries
 
@@ -33,7 +37,7 @@ Before creating the AEM project, confirm the target environment (for example, AE
 
 ## Implemented now
 
-`integration-api/server.js` is a dependency-free local Node.js HTTP server with one route: `GET /api/health`. It is a startup/availability check, not an Adobe integration or a demo-lead API.
+`integration-api/server.js` is a dependency-free local Node.js HTTP server. It serves the local prototype, preserves `GET /api/health`, and provides `POST /api/demo-requests`. The demo endpoint validates the form fields and calls `integration-api/local-mock-marketo-adapter.js`, which generates a mock ID without contacting Adobe or storing the visitor details.
 
 ## Current landing page
 

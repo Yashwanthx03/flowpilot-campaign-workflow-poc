@@ -1,20 +1,25 @@
 # Integration API
 
-A beginner-friendly local Node.js HTTP server. It uses only built-in Node.js modules and currently exposes one endpoint:
+A beginner-friendly local Node.js HTTP server with no external dependencies. It serves the landing-page prototype and provides:
 
-- `GET /api/health` — returns a small JSON response confirming the local server is running.
+- `GET /api/health` — confirms the local API is running.
+- `POST /api/demo-requests` — validates the visitor demo-request fields and returns a generated demo lead ID from the local mock Marketo adapter.
 
-It does not accept demo requests or internal Workfront campaign requests, and it does not connect to Workfront, AEM, Marketo, or any Adobe service.
+The demo-request endpoint does not store or log submitted personal details and does not call real Marketo. It does not create or modify Workfront campaign work. AEM is not connected.
 
 ## Run
+
+From this directory, run:
 
 ```powershell
 npm start
 ```
 
-The server listens on `http://127.0.0.1:3000` by default. To use another port in PowerShell:
+Open the landing page at `http://127.0.0.1:3000/`. The API listens on `127.0.0.1:3000` by default. To use another port in PowerShell:
 
 ```powershell
 $env:PORT = "3100"
 npm start
 ```
+
+Then open `http://127.0.0.1:3100/`.
