@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101a31">
+    <meta name="description" content="Local internal campaign intake dashboard for the FlowPilot campaign workflow POC.">
+    <title>Campaign intake | FlowPilot</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/campaign-dashboard.css">
+    <script src="/campaign-dashboard.js" defer></script>
+  </head>
+  <body class="campaign-dashboard-page">
+    <header class="site-header">
+      <div class="container header-content">
+        <a class="wordmark" href="/" aria-label="FlowPilot public campaign page">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>flowpilot</span>
+        </a>
+        <a class="button button-header" href="/">Public campaign page <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main class="campaign-dashboard">
+      <div class="container">
+        <header class="dashboard-intro">
+          <p class="dashboard-eyebrow">INTERNAL CAMPAIGN WORKFLOW · LOCAL SIMULATION</p>
+          <h1>Campaign intake</h1>
+          <p>Create an internal campaign request and see how it would enter the workflow. This is separate from a visitor's product-demo request.</p>
+          <p class="dashboard-disclaimer">Workfront mock only. No real Workfront project is created, and no credentials are accepted here.</p>
+        </header>
+
+        <div class="campaign-dashboard-grid">
+          <section class="dashboard-panel request-panel" aria-labelledby="request-heading">
+            <div class="panel-heading">
+              <p class="panel-kicker">STEP 1 · SHARE THE BRIEF</p>
+              <h2 id="request-heading">New campaign request</h2>
+              <p>Provide the details the marketing team needs to start planning.</p>
+            </div>
+
+            <form id="campaign-request-form" action="/api/campaign-requests" method="post">
+              <div class="campaign-field">
+                <label for="campaign-name">Campaign name</label>
+                <input id="campaign-name" name="campaignName" maxlength="120" required>
+              </div>
+              <div class="campaign-field">
+                <label for="product-offer">Product or offer</label>
+                <input id="product-offer" name="productOffer" maxlength="160" required>
+              </div>
+              <div class="campaign-field">
+                <label for="target-audience">Target audience</label>
+                <textarea id="target-audience" name="targetAudience" rows="2" maxlength="240" required></textarea>
+              </div>
+              <div class="campaign-field">
+                <label for="campaign-goal">Campaign goal</label>
+                <textarea id="campaign-goal" name="campaignGoal" rows="2" maxlength="240" required></textarea>
+              </div>
+              <div class="campaign-field">
+                <label for="launch-date">Requested launch date</label>
+                <input id="launch-date" name="requestedLaunchDate" type="date" required>
+              </div>
+              <div class="campaign-field">
+                <label for="campaign-brief">Brief or key message</label>
+                <textarea id="campaign-brief" name="brief" rows="4" maxlength="2000" required></textarea>
+              </div>
+              <button class="button button-primary campaign-submit" type="submit">Create campaign request <span aria-hidden="true">→</span></button>
+              <p class="campaign-form-note">Requests are held in server memory and reset when the local backend restarts.</p>
+              <p class="campaign-form-status" id="campaign-form-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="dashboard-panel request-list-panel" aria-labelledby="requests-heading">
+            <div class="request-list-heading">
+              <div>
+                <p class="panel-kicker">STEP 2 · REVIEW THE INTAKE</p>
+                <h2 id="requests-heading">Campaign requests</h2>
+              </div>
+              <span class="local-badge">Local only</span>
+            </div>
+            <p class="request-list-status" id="request-list-status" role="status" aria-live="polite">Loading campaign requests...</p>
+            <div class="campaign-request-list" id="campaign-request-list" aria-live="polite" aria-busy="true"></div>
+            <p class="request-list-note">Each activity entry is labeled “Workfront mock” to distinguish this simulation from a real Workfront project.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="campaign-dashboard-footer">
+      <div class="container">
+        FlowPilot is fictional. This internal dashboard is a local POC and is not connected to Workfront, AEM, or Marketo.
+      </div>
+    </footer>
+  </body>
+</html>

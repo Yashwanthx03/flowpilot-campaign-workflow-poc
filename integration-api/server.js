@@ -4,17 +4,38 @@ const fs = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
 const localMockMarketoAdapter = require("./local-mock-marketo-adapter");
+const localMockWorkfrontAdapter = require("./local-mock-workfront-adapter");
 
 const port = Number(process.env.PORT || 3000);
 const projectRoot = path.resolve(__dirname, "..");
 const staticRoot = path.join(projectRoot, "landing-page-prototype");
 const maxRequestBytes = 16 * 1024;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const campaignRequestFields = [
+  "campaignName",
+  "productOffer",
+  "targetAudience",
+  "campaignGoal",
+  "requestedLaunchDate",
+  "brief"
+];
+const campaignFieldLimits = {
+  campaignName: 120,
+  productOffer: 160,
+  targetAudience: 240,
+  campaignGoal: 240,
+  requestedLaunchDate: 10,
+  brief: 2000
+};
 const staticFiles = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
   ["/app.js", "app.js"],
-  ["/styles.css", "styles.css"]
+  ["/styles.css", "styles.css"],
+  ["/campaign-dashboard", "campaign-dashboard.html"],
+  ["/campaign-dashboard.html", "campaign-dashboard.html"],
+  ["/campaign-dashboard.js", "campaign-dashboard.js"],
+  ["/campaign-dashboard.css", "campaign-dashboard.css"]
 ]);
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -62,7 +83,7 @@ function readJsonBody(request) {
     return Promise.reject(new HttpError(
       415,
       "UNSUPPORTED_MEDIA_TYPE",
-      "Send the demo request as JSON."
+      "Send the request as JSON."
     ));
   }
 
@@ -91,7 +112,7 @@ function readJsonBody(request) {
         reject(new HttpError(
           413,
           "REQUEST_TOO_LARGE",
-          "The demo request is too large."
+          "The request is too large."
         ));
         return;
       }
@@ -151,6 +172,70 @@ function validateDemoRequest(payload) {
   }
 
   return demoRequest;
+}
+
+function isValidDateOnly(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateCampaignRequest(payload) {
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new HttpError(
+      400,
+      "VALIDATION_ERROR",
+      "Provide the campaign request fields as a JSON object."
+    );
+  }
+
+  const unexpectedFields = Object.keys(payload)
+    .filter((field) => !campaignRequestFields.includes(field));
+  if (unexpectedFields.length > 0) {
+    throw new HttpError(
+      400,
+      "UNEXPECTED_FIELDS",
+      "Only campaign request fields are accepted. Credentials and other fields are not accepted."
+    );
+  }
+
+  const fields = {};
+  const campaignRequest = {};
+
+  for (const field of campaignRequestFields) {
+    const value = payload[field];
+    if (typeof value !== "string" || value.trim() === "") {
+      fields[field] = "This field is required.";
+      continue;
+    }
+
+    const trimmedValue = value.trim();
+    if (trimmedValue.length > campaignFieldLimits[field]) {
+      fields[field] = `Use ${campaignFieldLimits[field]} characters or fewer.`;
+      continue;
+    }
+
+    campaignRequest[field] = trimmedValue;
+  }
+
+  if (campaignRequest.requestedLaunchDate
+      && !isValidDateOnly(campaignRequest.requestedLaunchDate)) {
+    fields.requestedLaunchDate = "Enter a real date in YYYY-MM-DD format.";
+  }
+
+  if (Object.keys(fields).length > 0) {
+    throw new HttpError(
+      400,
+      "VALIDATION_ERROR",
+      "Please correct the campaign request fields.",
+      fields
+    );
+  }
+
+  return campaignRequest;
 }
 
 function isWithinDirectory(directory, filePath) {
@@ -216,6 +301,34 @@ async function handleRequest(request, response) {
     sendJson(response, 200, {
       status: "ok",
       service: "flowpilot-integration-api"
+    });
+    return;
+  }
+
+  if (requestUrl.pathname === "/api/campaign-requests") {
+    if (request.method === "GET") {
+      sendJson(response, 200, {
+        campaignRequests: localMockWorkfrontAdapter.listCampaignRequests()
+      });
+      return;
+    }
+
+    if (request.method === "POST") {
+      const payload = await readJsonBody(request);
+      const campaignRequest = validateCampaignRequest(payload);
+      const createdRequest = localMockWorkfrontAdapter.createCampaignRequest(campaignRequest);
+
+      sendJson(response, 201, {
+        success: true,
+        message: "Campaign request added to the local Workfront mock. No real Workfront project was created.",
+        campaignRequest: createdRequest
+      });
+      return;
+    }
+
+    response.setHeader("allow", "GET, POST");
+    sendJson(response, 405, {
+      error: { code: "METHOD_NOT_ALLOWED", message: "Use GET or POST for this endpoint." }
     });
     return;
   }
