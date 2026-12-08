@@ -1,0 +1,12 @@
+{
+  "name": "flowpilot-integration-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local backend foundation for the FlowPilot Campaign Workflow POC",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
