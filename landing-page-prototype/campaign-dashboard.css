@@ -38,6 +38,8 @@
 .campaign-card-title { min-width: 0; }
 .campaign-card-title h3 { margin: 0; color: #24334e; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .campaign-mock-id { margin: 4px 0 0; color: #6377d0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; overflow-wrap: anywhere; }
+.campaign-preview-link { display: inline-flex; margin-top: 8px; color: #435fcb; font-size: 11px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.campaign-preview-link:hover { color: #263f9e; }
 .campaign-status { flex: 0 0 auto; padding: 4px 8px; border-radius: 16px; background: #eef7f2; color: #397957; font-size: 9px; font-weight: 750; }
 .campaign-details { display: grid; grid-template-columns: minmax(100px, .38fr) minmax(0, 1fr); gap: 7px 12px; margin: 14px 0 0; }
 .campaign-detail { display: contents; }

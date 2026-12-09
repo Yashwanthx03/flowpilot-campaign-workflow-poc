@@ -13,9 +13,11 @@ function copyCampaignRequest(campaignRequest) {
 
 function createCampaignRequest(details) {
   const createdAt = new Date().toISOString();
+  const mockWorkfrontId = `MOCK-WF-${randomUUID().toUpperCase()}`;
   const campaignRequest = {
     ...details,
-    mockWorkfrontId: `MOCK-WF-${randomUUID().toUpperCase()}`,
+    mockWorkfrontId,
+    previewUrl: `/?campaignId=${encodeURIComponent(mockWorkfrontId)}`,
     status: "Requested",
     createdAt,
     activity: [{
@@ -33,7 +35,31 @@ function listCampaignRequests() {
   return campaignRequests.map(copyCampaignRequest);
 }
 
+function hasCampaignRequest(mockWorkfrontId) {
+  return campaignRequests.some((campaignRequest) =>
+    campaignRequest.mockWorkfrontId === mockWorkfrontId);
+}
+
+function recordMarketoDemoRequest(mockWorkfrontId, demoLeadId) {
+  const campaignRequest = campaignRequests.find((request) =>
+    request.mockWorkfrontId === mockWorkfrontId);
+
+  if (!campaignRequest) {
+    return false;
+  }
+
+  const timestamp = new Date().toISOString();
+  campaignRequest.activity.unshift({
+    label: "Marketo mock",
+    message: `Local mock lead ${demoLeadId} associated with this campaign. No real Marketo lead was created.`,
+    timestamp
+  });
+  return true;
+}
+
 module.exports = {
   createCampaignRequest,
-  listCampaignRequests
+  listCampaignRequests,
+  hasCampaignRequest,
+  recordMarketoDemoRequest
 };

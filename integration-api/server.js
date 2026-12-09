@@ -11,6 +11,7 @@ const projectRoot = path.resolve(__dirname, "..");
 const staticRoot = path.join(projectRoot, "landing-page-prototype");
 const maxRequestBytes = 16 * 1024;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const mockWorkfrontIdPattern = /^MOCK-WF-[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}$/;
 const campaignRequestFields = [
   "campaignName",
   "productOffer",
@@ -160,6 +161,15 @@ function validateDemoRequest(payload) {
 
   if (demoRequest.email && !emailPattern.test(demoRequest.email)) {
     fields.email = "Enter a valid email address.";
+  }
+
+  if (Object.prototype.hasOwnProperty.call(payload, "campaignId")) {
+    if (typeof payload.campaignId !== "string"
+        || !mockWorkfrontIdPattern.test(payload.campaignId)) {
+      fields.campaignId = "The campaign ID is invalid.";
+    } else {
+      demoRequest.campaignId = payload.campaignId;
+    }
   }
 
   if (Object.keys(fields).length > 0) {
@@ -343,15 +353,32 @@ async function handleRequest(request, response) {
     }
 
     const payload = await readJsonBody(request);
-    validateDemoRequest(payload);
-    const mockLead = localMockMarketoAdapter.createLocalMockLead();
+    const demoRequest = validateDemoRequest(payload);
+    const campaignId = demoRequest.campaignId || null;
+
+    if (campaignId && !localMockWorkfrontAdapter.hasCampaignRequest(campaignId)) {
+      throw new HttpError(
+        404,
+        "CAMPAIGN_NOT_FOUND",
+        "This campaign preview is no longer available. Open a current preview link from the dashboard."
+      );
+    }
+
+    const mockLead = localMockMarketoAdapter.createLocalMockLead(campaignId);
+    if (campaignId
+        && !localMockWorkfrontAdapter.recordMarketoDemoRequest(campaignId, mockLead.demoLeadId)) {
+      throw new Error("Could not record the local Marketo activity for this campaign.");
+    }
 
     sendJson(response, 200, {
       success: true,
-      message: "Demo request received by the local prototype. No real Marketo request was made.",
+      message: campaignId
+        ? `Demo request received by the local prototype and associated with campaign ${campaignId}. No real Marketo request was made.`
+        : "Demo request received by the local prototype. No real Marketo request was made.",
       mockMarketo: {
         simulated: true,
-        demoLeadId: mockLead.demoLeadId
+        demoLeadId: mockLead.demoLeadId,
+        campaignId: mockLead.campaignId
       }
     });
     return;

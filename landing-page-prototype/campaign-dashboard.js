@@ -6,6 +6,7 @@ const submitButton = campaignForm.querySelector('button[type="submit"]');
 const initialButtonContent = submitButton.innerHTML;
 const campaignList = document.querySelector("#campaign-request-list");
 const listStatus = document.querySelector("#request-list-status");
+const mockWorkfrontIdPattern = /^MOCK-WF-[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}$/;
 const fieldLabels = {
   campaignName: "Campaign name",
   productOffer: "Product or offer",
@@ -82,6 +83,17 @@ function createCampaignCard(campaignRequest) {
   mockId.className = "campaign-mock-id";
   mockId.textContent = campaignRequest.mockWorkfrontId;
   titleGroup.append(title, mockId);
+
+  if (mockWorkfrontIdPattern.test(campaignRequest.mockWorkfrontId)) {
+    const previewLink = document.createElement("a");
+    const previewUrl = `/?campaignId=${encodeURIComponent(campaignRequest.mockWorkfrontId)}`;
+    previewLink.className = "campaign-preview-link";
+    previewLink.href = previewUrl;
+    previewLink.target = "_blank";
+    previewLink.rel = "noopener noreferrer";
+    previewLink.textContent = "Preview page";
+    titleGroup.append(previewLink);
+  }
 
   const status = document.createElement("span");
   status.className = "campaign-status";

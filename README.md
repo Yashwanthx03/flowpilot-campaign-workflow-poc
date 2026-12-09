@@ -2,7 +2,7 @@
 
 A local foundation for a fictional marketing campaign workflow. The intended journey is for a marketing team to plan campaign work in Workfront, publish a customer-facing campaign page through AEM, and capture visitor demo requests in Marketo. The local POC keeps the internal campaign-intake flow separate from the public visitor demo-request flow.
 
-**This repository does not connect to Adobe services.** The internal campaign dashboard and visitor demo-request flow use separate local mock adapters. Workfront, AEM, and real Marketo are not connected. No real Workfront project is created, visitor details are not stored or logged by the Marketo mock, and no follow-up email is sent.
+**This repository does not connect to Adobe services.** The internal campaign dashboard and visitor demo-request flow use separate local mock adapters. Workfront, AEM, and real Marketo are not connected. No real Workfront project or Marketo lead is created, visitor details are not stored or logged, and no follow-up email is sent. The Marketo mock stores only a generated demo lead ID and optional mock campaign ID in memory.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ A local foundation for a fictional marketing campaign workflow. The intended jou
 - **Marketo** is the intended lead destination for a visitor's demo request.
 - **Integration API** serves the local landing-page prototype and provides separate APIs for visitor demo requests and internal campaign requests. Each uses its own local mock adapter.
 
-The internal campaign request and a visitor's product-demo request are different workflows. A visitor demo request never creates a Workfront campaign or project.
+The internal campaign request and a visitor's product-demo request are different workflows. A campaign request receives a fake Workfront ID and a local preview link to the existing landing page. That link carries only the mock campaign ID in its query string. A demo request submitted from that preview is associated with that campaign in the Marketo mock; a visitor demo request never creates Workfront campaign work. The public landing page also continues to accept general demo requests without a campaign ID.
 
 See [docs/architecture.md](docs/architecture.md) for the diagram and [docs/demo-script.md](docs/demo-script.md) for a presentation walkthrough.
 
@@ -58,13 +58,13 @@ Press Ctrl+C in the server window to stop it.
 | Method and route | Purpose |
 | --- | --- |
 | `GET /api/health` | Confirms the local API is running. |
-| `POST /api/demo-requests` | Validates `firstName`, `lastName`, `email`, and `company`; returns an ID from the local Marketo mock. |
+| `POST /api/demo-requests` | Validates `firstName`, `lastName`, `email`, and `company`, and optionally validates an active `campaignId`; returns an ID from the local Marketo mock. |
 | `GET /api/campaign-requests` | Lists campaign requests held in memory by the local Workfront mock. |
 | `POST /api/campaign-requests` | Validates and creates an internal campaign request in the local Workfront mock. |
 
-Campaign requests use `campaignName`, `productOffer`, `targetAudience`, `campaignGoal`, `requestedLaunchDate` (`YYYY-MM-DD`), and `brief`. Unknown properties—including credentials—are rejected. Successful requests receive a `MOCK-WF-...` ID and a “Workfront mock” activity event. Requests are stored only in server memory and reset when the backend restarts. No Adobe credentials are accepted or used.
+Campaign requests use `campaignName`, `productOffer`, `targetAudience`, `campaignGoal`, `requestedLaunchDate` (`YYYY-MM-DD`), and `brief`. Unknown properties—including credentials—are rejected. Successful requests receive a `MOCK-WF-...` ID, a “Workfront mock” activity event, and a same-origin preview URL of the form `/?campaignId=<encoded-mock-id>`. The preview always serves the existing landing page at `/`; the campaign ID is validated and is never used as a filesystem path. Requests and activity are stored only in server memory and reset when the backend restarts. No Adobe credentials are accepted or used.
 
-The visitor form remains a separate flow. It posts the existing `firstName`, `lastName`, `email`, and `company` fields to `/api/demo-requests`; the local Marketo mock returns a generated demo lead ID without contacting Adobe, persisting details, or sending follow-up email.
+The visitor form posts the existing `firstName`, `lastName`, `email`, and `company` fields to `/api/demo-requests`. A campaign preview adds the validated `campaignId`; the server checks that it belongs to a current local Workfront mock request. The Marketo mock stores only its generated `demoLeadId` and optional `campaignId`, returns those values in its response, and adds a “Marketo mock” activity entry to the related campaign card. Names, email addresses, and company details are neither stored nor logged. Without a campaign ID, the form still works as a general demo inquiry. The mock does not contact Adobe or send follow-up email.
 
 ## Environment variables and credentials
 
@@ -77,7 +77,7 @@ The visitor form remains a separate flow. It posts the existing `firstName`, `la
 | Workfront campaign planning | Internal dashboard and in-memory mock only; no real Workfront API or project creation |
 | Landing page prototype | Local page served by the API in [landing-page-prototype/](landing-page-prototype/); not deployed to AEM |
 | AEM campaign site | Not generated yet; see [aem-site/README.md](aem-site/README.md) |
-| Marketo visitor demo leads | Local mock adapter returns a generated ID; no Adobe call or lead storage |
+| Marketo visitor demo leads | Local mock adapter records only generated lead IDs and optional mock campaign IDs in memory; no personal data, Adobe call, or follow-up email |
 | Integration API | Local Node.js health, visitor demo-request, and internal campaign-request endpoints |
 
 The AEM project must be generated from Adobe's official AEM Project Archetype only after the target AEM environment and its requirements are confirmed. The Workfront-style internal intake is simulated locally and remains separate from the visitor demo-request flow.

@@ -2,10 +2,15 @@
 
 const { randomUUID } = require("node:crypto");
 
-function createLocalMockLead() {
-  return {
-    demoLeadId: `mock-demo-${randomUUID()}`
+const mockLeads = [];
+
+function createLocalMockLead(campaignId = null) {
+  const mockLead = {
+    demoLeadId: `mock-demo-${randomUUID()}`,
+    campaignId
   };
+  mockLeads.push(mockLead);
+  return { ...mockLead };
 }
 
 module.exports = { createLocalMockLead };
