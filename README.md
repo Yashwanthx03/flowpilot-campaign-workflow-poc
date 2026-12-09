@@ -1,85 +1,93 @@
 # FlowPilot Campaign Workflow POC
 
-A local foundation for a fictional marketing campaign workflow. The intended journey is for a marketing team to plan campaign work in Workfront, publish a customer-facing campaign page through AEM, and capture visitor demo requests in Marketo. The local POC keeps the internal campaign-intake flow separate from the public visitor demo-request flow.
+FlowPilot is a fictional project-planning product used to demonstrate a simple marketing campaign workflow. The public demo is hosted on Render and uses local-style mock adapters for Workfront and Marketo. It is not hosted in AEM and does not connect to Adobe services.
 
-**This repository does not connect to Adobe services.** The internal campaign dashboard and visitor demo-request flow use separate local mock adapters. Workfront, AEM, and real Marketo are not connected. No real Workfront project or Marketo lead is created, visitor details are not stored or logged, and no follow-up email is sent. The Marketo mock stores only a generated demo lead ID and optional mock campaign ID in memory.
+## Live demo
 
-## Architecture
+- [FlowPilot landing page](https://flowpilot-campaign-workflow-poc.onrender.com/)
+- [Internal campaign intake dashboard](https://flowpilot-campaign-workflow-poc.onrender.com/campaign-dashboard)
 
-- **Workfront** is the intended place for internal campaign planning and tracking.
-- **AEM** is the intended host for the customer-facing campaign landing page.
-- **Marketo** is the intended lead destination for a visitor's demo request.
-- **Integration API** serves the local landing-page prototype and provides separate APIs for visitor demo requests and internal campaign requests. Each uses its own local mock adapter.
+The public demo is unauthenticated. Use fictional sample data only; do not enter personal or confidential information.
 
-The internal campaign request and a visitor's product-demo request are different workflows. A campaign request receives a fake Workfront ID and a local preview link to the existing landing page. That link carries only the mock campaign ID in its query string. A demo request submitted from that preview is associated with that campaign in the Marketo mock; a visitor demo request never creates Workfront campaign work. The public landing page also continues to accept general demo requests without a campaign ID.
+## Project and demo flow
 
-See [docs/architecture.md](docs/architecture.md) for the diagram and [docs/demo-script.md](docs/demo-script.md) for a presentation walkthrough.
+1. A marketing team member submits a campaign brief in the campaign intake dashboard.
+2. The Workfront mock assigns a fake `MOCK-WF-...` ID and provides a preview link to the existing landing page. The ID is carried in the preview URL; campaign details and visitor information are not.
+3. A visitor opens the preview and submits the demo form. The request includes the campaign ID when the page was opened from a preview; the public landing page also accepts general inquiries without one.
+4. The Marketo mock returns a generated lead ID and, when present, associates that mock lead ID with the campaign ID. The campaign card shows a “Marketo mock” activity entry.
 
-## Prerequisites
+This flow simulates campaign intake and lead association only. It does not create a real Workfront project, AEM page, or Marketo lead, and it does not send email or contact a sales team.
 
-- Node.js 18 or newer
-- npm (included with the Node.js installer)
-- Git, if you want to commit and push changes
+## Technologies
 
-The API uses only Node.js built-in modules; it has no runtime dependencies.
+- Node.js REST API using Node.js built-in modules
+- HTML, CSS, and browser JavaScript for the landing page and campaign dashboard
+- npm scripts for starting the API
 
-## Run the local page and backend
+## Run locally
 
-From the repository root:
+Prerequisite: Node.js 18 or newer, with npm.
 
-```powershell
-cd integration-api
-npm start
-```
-
-By default, the server listens on `http://127.0.0.1:3000`. Open `http://127.0.0.1:3000/` for the public landing page and `http://127.0.0.1:3000/campaign-dashboard` for the separate internal campaign-intake dashboard. The health endpoint is at `http://127.0.0.1:3000/api/health`; or run this in another PowerShell window:
+From the repository root, install the API package (there are currently no external runtime dependencies) and start the server:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3000/api/health
+npm install --prefix integration-api
+npm start --prefix integration-api
 ```
 
-The health endpoint returns JSON similar to:
+By default, the server listens on port `3000` and binds to `0.0.0.0`. Open:
 
-```json
-{"status":"ok","service":"flowpilot-integration-api"}
-```
+- `http://127.0.0.1:3000/` for the landing page
+- `http://127.0.0.1:3000/campaign-dashboard` for campaign intake
+- `http://127.0.0.1:3000/api/health` for the health response
 
-Set a different port before starting the server if needed:
+To use a different local port in PowerShell:
 
 ```powershell
 $env:PORT = "3100"
-npm start
+npm start --prefix integration-api
 ```
 
-Press Ctrl+C in the server window to stop it.
+Stop the server with Ctrl+C.
 
-### API routes
+## Render deployment
 
-| Method and route | Purpose |
+The deployed demo uses these Render settings:
+
+| Setting | Value |
 | --- | --- |
-| `GET /api/health` | Confirms the local API is running. |
-| `POST /api/demo-requests` | Validates `firstName`, `lastName`, `email`, and `company`, and optionally validates an active `campaignId`; returns an ID from the local Marketo mock. |
-| `GET /api/campaign-requests` | Lists campaign requests held in memory by the local Workfront mock. |
-| `POST /api/campaign-requests` | Validates and creates an internal campaign request in the local Workfront mock. |
+| Repository branch | `main` |
+| Root directory | Blank (repository root) |
+| Build command | `npm install --prefix integration-api` |
+| Start command | `npm start --prefix integration-api` |
 
-Campaign requests use `campaignName`, `productOffer`, `targetAudience`, `campaignGoal`, `requestedLaunchDate` (`YYYY-MM-DD`), and `brief`. Unknown properties—including credentials—are rejected. Successful requests receive a `MOCK-WF-...` ID, a “Workfront mock” activity event, and a same-origin preview URL of the form `/?campaignId=<encoded-mock-id>`. The preview always serves the existing landing page at `/`; the campaign ID is validated and is never used as a filesystem path. Requests and activity are stored only in server memory and reset when the backend restarts. No Adobe credentials are accepted or used.
+Render supplies the `PORT` environment variable; the API binds to `0.0.0.0` so the hosted service can receive traffic.
 
-The visitor form posts the existing `firstName`, `lastName`, `email`, and `company` fields to `/api/demo-requests`. A campaign preview adds the validated `campaignId`; the server checks that it belongs to a current local Workfront mock request. The Marketo mock stores only its generated `demoLeadId` and optional `campaignId`, returns those values in its response, and adds a “Marketo mock” activity entry to the related campaign card. Names, email addresses, and company details are neither stored nor logged. Without a campaign ID, the form still works as a general demo inquiry. The mock does not contact Adobe or send follow-up email.
+## Integrations and hosting
 
-## Environment variables and credentials
-
-`.env.example` lists variable names reserved for local/future configuration. The server currently reads only `PORT`; it does not load `.env` files or use Adobe credentials. Never put credentials or tokens in browser code. Keep any future local `.env` file untracked.
-
-## Current integration status
-
-| Area | Current status |
+| System | POC status |
 | --- | --- |
-| Workfront campaign planning | Internal dashboard and in-memory mock only; no real Workfront API or project creation |
-| Landing page prototype | Local page served by the API in [landing-page-prototype/](landing-page-prototype/); not deployed to AEM |
-| AEM campaign site | Not generated yet; see [aem-site/README.md](aem-site/README.md) |
-| Marketo visitor demo leads | Local mock adapter records only generated lead IDs and optional mock campaign IDs in memory; no personal data, Adobe call, or follow-up email |
-| Integration API | Local Node.js health, visitor demo-request, and internal campaign-request endpoints |
+| Workfront | Mock adapter only. Campaign requests and activity are held in server memory; no Workfront API is called and no real project is created. |
+| AEM | Not connected. The current landing page is a static HTML/CSS/JavaScript prototype served by the Node.js API. The page is hosted on Render, not AEM. |
+| Marketo | Mock adapter only. It records generated mock lead IDs and optional campaign IDs in server memory; no Marketo API is called and no real lead or follow-up email is created. |
 
-The AEM project must be generated from Adobe's official AEM Project Archetype only after the target AEM environment and its requirements are confirmed. The Workfront-style internal intake is simulated locally and remains separate from the visitor demo-request flow.
+No Adobe credentials are configured or used. See [aem-site/README.md](aem-site/README.md) for the proposed future AEM content model; no AEM project or deployment exists in this repository.
 
+## API routes
 
+Routes below are implemented by `integration-api/server.js`.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Returns the local API health status. |
+| `GET` | `/api/campaign-requests` | Lists campaign requests held by the Workfront mock. |
+| `POST` | `/api/campaign-requests` | Validates and creates an internal campaign request through the Workfront mock; returns the fake ID and preview URL. |
+| `POST` | `/api/demo-requests` | Validates the visitor fields `firstName`, `lastName`, `email`, and `company`, plus an optional active `campaignId`, then returns the Marketo mock lead ID and campaign ID (if supplied). |
+
+## Limitations
+
+- Campaign requests, mock lead IDs, and activity are stored in memory and reset when the server restarts or the hosted service restarts.
+- The public demo and campaign dashboard are unauthenticated. Do not enter real personal data, credentials, or confidential campaign information; use fictional sample data only.
+- Workfront, AEM, and Marketo are not connected to Adobe services. Render hosting does not make the prototype an AEM site.
+
+For the architecture diagram, see [docs/architecture.md](docs/architecture.md). For a step-by-step presentation walkthrough, see [docs/demo-script.md](docs/demo-script.md).
